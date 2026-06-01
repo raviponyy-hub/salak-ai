@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบตรวจสอบการผสมเกสรสละ</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&family=Kanit:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-dark: #1a3a1f;
+    --green-mid: #2d6a35;
+    --green-light: #4caf50;
+    --green-pale: #a8d5ab;
+    --gold: #d4a017;
+    --gold-light: #f0c040;
+    --cream: #faf6ee;
+    --brown: #5c3d1e;
+    --white: #ffffff;
+    --shadow: rgba(26,58,31,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      radial-gradient(circle at 20% 20%, rgba(76,175,80,0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(212,160,23,0.08) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(135deg, var(--green-dark) 0%, var(--green-mid) 100%);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0; right: 0;
+    height: 40px;
+    background: var(--cream);
+    clip-path: ellipse(55% 100% at 50% 100%);
+  }
+
+  .header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 36px 24px 56px;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .header-icon {
+    font-size: 52px;
+    display: block;
+    margin-bottom: 12px;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  header h1 {
+    font-family: 'Kanit', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 0.5px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  header p {
+    font-size: 14px;
+    color: var(--green-pale);
+    margin-top: 6px;
+    font-weight: 300;
+  }
+
+  /* Main */
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Card */
+  .card {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 24px var(--shadow);
+    border: 1px solid rgba(76,175,80,0.1);
+    transition: box-shadow 0.3s;
+  }
+
+  .card:hover {
+    box-shadow: 0 8px 32px var(--shadow);
+  }
+
+  .card-title {
+    font-family: 'Kanit', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--green-dark);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::before {
+    content: '';
+    display: block;
+    width: 4px;
+    height: 18px;
+    background: linear-gradient(to bottom, var(--green-light), var(--gold));
+    border-radius: 2px;
+  }
+
+  /* Upload Zone */
+  .upload-zone {
+    border: 2.5px dashed var(--green-pale);
+    border-radius: 16px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: linear-gradient(135deg, rgba(76,175,80,0.03), rgba(212,160,23,0.03));
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--green-light);
+    background: linear-gradient(135deg, rgba(76,175,80,0.08), rgba(212,160,23,0.05));
+    transform: scale(1.01);
+  }
+
+  .upload-icon {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  .upload-zone h3 {
+    font-family: 'Kanit', sans-serif;
+    font-size: 16px;
+    color: var(--green-dark);
+    font-weight: 500;
+  }
+
+  .upload-zone p {
+    font-size: 13px;
+    color: #888;
+    margin-top: 6px;
+  }
+
+  #fileInput { display: none; }
+
+  /* Preview */
+  #preview-section { display: none; }
+
+  .preview-img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: #f5f5f5;
+  }
+
+  .change-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 8px 16px;
+    border: 1.5px solid var(--green-pale);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--green-mid);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .change-btn:hover {
+    background: var(--green-mid);
+    color: white;
+    border-color: var(--green-mid);
+  }
+
+  /* Sensor inputs */
+  .sensor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .input-group label {
+    display: block;
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+
+  .input-wrap input {
+    width: 100%;
+    padding: 12px 44px 12px 14px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 15px;
+    color: var(--green-dark);
+    background: #fafafa;
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .input-wrap input:focus {
+    border-color: var(--green-light);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(76,175,80,0.1);
+  }
+
+  .input-unit {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: #aaa;
+    pointer-events: none;
+  }
+
+  /* Analyze button */
+  .analyze-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--green-mid), var(--green-dark));
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Kanit', sans-serif;
+    font-size: 17px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 4px 16px rgba(45,106,53,0.3);
+    letter-spacing: 0.5px;
+  }
+
+  .analyze-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(45,106,53,0.4);
+  }
+
+  .analyze-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Loading */
+  .loading-wrap {
+    display: none;
+    text-align: center;
+    padding: 32px;
+  }
+
+  .spinner {
+    width: 52px;
+    height: 52px;
+    border: 4px solid var(--green-pale);
+    border-top-color: var(--green-mid);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-wrap p {
+    font-family: 'Kanit', sans-serif;
+    color: var(--green-mid);
+    font-size: 15px;
+  }
+
+  /* Result */
+  #result-section { display: none; }
+
+  .result-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+  }
+
+  .result-badge.ready {
+    background: linear-gradient(135deg, rgba(76,175,80,0.12), rgba(76,175,80,0.06));
+    border: 2px solid rgba(76,175,80,0.3);
+  }
+
+  .result-badge.not-ready {
+    background: linear-gradient(135deg, rgba(255,152,0,0.12), rgba(255,152,0,0.06));
+    border: 2px solid rgba(255,152,0,0.3);
+  }
+
+  .result-icon { font-size: 52px; }
+
+  .result-text h2 {
+    font-family: 'Kanit', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .result-badge.ready .result-text h2 { color: var(--green-mid); }
+  .result-badge.not-ready .result-text h2 { color: #e65100; }
+
+  .result-text p {
+    font-size: 13px;
+    color: #777;
+    margin-top: 2px;
+  }
+
+  /* Confidence bar */
+  .confidence-wrap {
+    margin-bottom: 16px;
+  }
+
+  .confidence-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 8px;
+  }
+
+  .confidence-label span:last-child {
+    font-weight: 700;
+    color: var(--green-dark);
+    font-size: 15px;
+  }
+
+  .confidence-bar {
+    height: 10px;
+    background: #eee;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .confidence-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(to right, var(--green-light), var(--gold-light));
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+
+  /* Detail rows */
+  .detail-row {
+    display: flex;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #f0f0f0;
+    align-items: flex-start;
+  }
+
+  .detail-row:last-child { border-bottom: none; }
+
+  .detail-icon { font-size: 20px; flex-shrink: 0; }
+
+  .detail-content label {
+    display: block;
+    font-size: 11px;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 3px;
+    font-weight: 600;
+  }
+
+  .detail-content p {
+    font-size: 14px;
+    color: var(--green-dark);
+    line-height: 1.5;
+  }
+
+  /* Reset btn */
+  .reset-btn {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    color: var(--green-mid);
+    border: 1.5px solid var(--green-pale);
+    border-radius: 12px;
+    font-family: 'Kanit', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+
+  .reset-btn:hover {
+    background: var(--green-mid);
+    color: white;
+    border-color: var(--green-mid);
+  }
+
+  /* Error */
+  .error-box {
+    display: none;
+    background: #fff3f3;
+    border: 1.5px solid #ffcdd2;
+    border-radius: 12px;
+    padding: 16px;
+    color: #c62828;
+    font-size: 14px;
+    margin-top: 12px;
+    text-align: center;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 12px;
+    color: #bbb;
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (max-width: 480px) {
+    .sensor-grid { grid-template-columns: 1fr; }
+    header h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <span class="header-icon">🌴</span>
+    <h1>ระบบตรวจสอบการผสมเกสรสละ</h1>
+    <p>Development of a Digital-Based Monitoring System for Salak Pollination</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- Upload Card -->
+  <div class="card" id="upload-card">
+    <div class="card-title">อัปโหลดรูปดอกสละ</div>
+
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+      <span class="upload-icon">📷</span>
+      <h3>คลิกเพื่อเลือกรูปภาพ</h3>
+      <p>หรือลากรูปมาวางที่นี่ · รองรับ JPG, PNG</p>
+    </div>
+
+    <div id="preview-section">
+      <img id="preview-img" class="preview-img" src="" alt="preview">
+      <br>
+      <button class="change-btn" onclick="document.getElementById('fileInput').click()">
+        🔄 เปลี่ยนรูป
+      </button>
+    </div>
+
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+  <!-- Sensor Card -->
+  <div class="card">
+    <div class="card-title">ข้อมูล Sensor (ไม่บังคับ)</div>
+    <div class="sensor-grid">
+      <div class="input-group">
+        <label>🌡️ อุณหภูมิ</label>
+        <div class="input-wrap">
+          <input type="number" id="temperature" placeholder="เช่น 30.5" step="0.1" min="0" max="50">
+          <span class="input-unit">°C</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>💧 ความชื้น</label>
+        <div class="input-wrap">
+          <input type="number" id="humidity" placeholder="เช่น 70" step="1" min="0" max="100">
+          <span class="input-unit">%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Analyze Button -->
+  <button class="analyze-btn" id="analyzeBtn" onclick="analyze()" disabled>
+    🔍 วิเคราะห์ดอกสละ
+  </button>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Loading -->
+  <div class="card loading-wrap" id="loadingSection">
+    <div class="spinner"></div>
+    <p>กำลังวิเคราะห์ด้วย AI...</p>
+  </div>
+
+  <!-- Result -->
+  <div class="card" id="result-section">
+    <div class="card-title">ผลการวิเคราะห์</div>
+
+    <div class="result-badge" id="resultBadge">
+      <div class="result-icon" id="resultIcon"></div>
+      <div class="result-text">
+        <h2 id="resultStatus"></h2>
+        <p id="resultSub"></p>
+      </div>
+    </div>
+
+    <div class="confidence-wrap">
+      <div class="confidence-label">
+        <span>ความมั่นใจของ AI</span>
+        <span id="confidenceText">0%</span>
+      </div>
+      <div class="confidence-bar">
+        <div class="confidence-fill" id="confidenceFill"></div>
+      </div>
+    </div>
+
+    <div class="detail-row">
+      <div class="detail-icon">🌸</div>
+      <div class="detail-content">
+        <label>เหตุผล</label>
+        <p id="resultReason">—</p>
+      </div>
+    </div>
+
+    <div class="detail-row">
+      <div class="detail-icon">📋</div>
+      <div class="detail-content">
+        <label>คำแนะนำ</label>
+        <p id="resultRecommendation">—</p>
+      </div>
+    </div>
+
+    <div class="detail-row" id="sensorRow" style="display:none">
+      <div class="detail-icon">🌡️</div>
+      <div class="detail-content">
+        <label>สภาพแวดล้อม</label>
+        <p id="resultSensor">—</p>
+      </div>
+    </div>
+
+    <button class="reset-btn" onclick="reset()">🔄 วิเคราะห์ดอกใหม่</button>
+  </div>
+
+</main>
+
+<footer>
+  ระบบติดตามการผสมเกสรสละด้วยเทคโนโลยีดิจิทัล · Powered by Gemini AI
+</footer>
+
+<script>
+  const API_URL = 'http://127.0.0.1:8000';
+  let selectedFile = null;
+
+  const fileInput = document.getElementById('fileInput');
+  const uploadZone = document.getElementById('uploadZone');
+  const previewSection = document.getElementById('preview-section');
+  const previewImg = document.getElementById('preview-img');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+
+  // File select
+  fileInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (file) selectFile(file);
+  });
+
+  // Drag & Drop
+  uploadZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    uploadZone.classList.add('drag-over');
+  });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) selectFile(file);
+  });
+
+  function selectFile(file) {
+    selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+      previewImg.src = e.target.result;
+      uploadZone.style.display = 'none';
+      previewSection.style.display = 'block';
+      analyzeBtn.disabled = false;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function analyze() {
+    if (!selectedFile) return;
+
+    // Hide previous results
+    document.getElementById('result-section').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'none';
+    document.getElementById('loadingSection').style.display = 'block';
+    analyzeBtn.disabled = true;
+
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      const temp = document.getElementById('temperature').value;
+      const hum = document.getElementById('humidity').value;
+      if (temp) formData.append('temperature', temp);
+      if (hum) formData.append('humidity', hum);
+
+      const res = await fetch(`${API_URL}/predict`, {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!res.ok) throw new Error(`Server error: ${res.status}`);
+      const data = await res.json();
+      showResult(data);
+
+    } catch (err) {
+      document.getElementById('errorBox').style.display = 'block';
+      document.getElementById('errorBox').textContent =
+        '❌ เกิดข้อผิดพลาด: ' + err.message + ' — กรุณาตรวจสอบว่า API กำลังรันอยู่ที่ port 8000';
+    } finally {
+      document.getElementById('loadingSection').style.display = 'none';
+      analyzeBtn.disabled = false;
+    }
+  }
+
+  function showResult(data) {
+    const section = document.getElementById('result-section');
+    const badge = document.getElementById('resultBadge');
+    const isReady = data.is_ready;
+
+    // Badge
+    badge.className = 'result-badge ' + (isReady ? 'ready' : 'not-ready');
+    document.getElementById('resultIcon').textContent = isReady ? '✅' : '⏳';
+    document.getElementById('resultStatus').textContent = data.status || (isReady ? 'พร้อมผสมเกสร' : 'ยังไม่พร้อม');
+    document.getElementById('resultSub').textContent = `ความมั่นใจ ${data.confidence}%`;
+
+    // Confidence bar
+    document.getElementById('confidenceText').textContent = data.confidence + '%';
+    setTimeout(() => {
+      document.getElementById('confidenceFill').style.width = data.confidence + '%';
+    }, 100);
+
+    // Details
+    document.getElementById('resultReason').textContent = data.reason || '—';
+    document.getElementById('resultRecommendation').textContent = data.recommendation || '—';
+
+    // Sensor
+    if (data.sensor_condition && data.sensor_condition !== 'ปกติ') {
+      document.getElementById('sensorRow').style.display = 'flex';
+      document.getElementById('resultSensor').textContent = data.sensor_condition;
+    }
+
+    section.style.display = 'block';
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function reset() {
+    selectedFile = null;
+    fileInput.value = '';
+    uploadZone.style.display = 'block';
+    previewSection.style.display = 'none';
+    document.getElementById('result-section').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'none';
+    document.getElementById('confidenceFill').style.width = '0%';
+    document.getElementById('sensorRow').style.display = 'none';
+    document.getElementById('temperature').value = '';
+    document.getElementById('humidity').value = '';
+    analyzeBtn.disabled = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
